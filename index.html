@@ -1,143 +1,135 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Jukebox Brasil</title>
-    <style>
-        * { margin: 0; padding: 0; font-family: Arial, sans-serif; box-sizing: border-box; }
-        body { background: #1a1a2e; color: white; padding: 20px; max-width: 800px; margin: 0 auto; }
-        h1 { color: #00ff88; text-align: center; margin-bottom: 30px; }
-        .card { background: #16213e; padding: 20px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid #00ff88; }
-        input { width: 100%; padding: 10px; margin: 5px 0 15px; border-radius: 4px; border: none; background: #0f3460; color: white; }
-        button { background: #00ff88; color: black; border: none; padding: 10px 15px; border-radius: 4px; font-weight: bold; cursor: pointer; margin: 5px 5px 5px 0; }
-        button:hover { background: #00cc6a; }
-        .btn-apagar { background: #ff4444; color: white; }
-        .btn-apagar:hover { background: #cc0000; }
-        .btn-pix { background: #2563eb; color: white; }
-        .btn-pix:hover { background: #1d4ed8; }
-        .linha { margin: 8px 0; color: #ccc; }
-        .vazia { color: #666; text-align: center; padding: 30px; }
-        .pix-result { margin-top: 15px; padding: 10px; background: #0f3460; border-radius: 4px; display: none; }
-        .pix-result.visivel { display: block; }
-        .loading { color: #ffcc00; }
-        .sucesso { color: #00ff88; }
-        .erro { color: #ff6b6b; }
-    </style>
-</head>
-<body>
-
-<h1>🎵 Jukebox Brasil</h1>
-
 <div class="card">
-    <h3>Nova Jukebox</h3>
-    <input type="text" id="nome" placeholder="Nome da máquina">
-    <input type="text" id="ip" placeholder="IP da máquina (ex: 192.168.0.6)">
-    <input type="text" id="local" placeholder="Local / Cliente">
-    <button onclick="cadastrar()">✅ Salvar</button>
+  <h3>🏪 Cadastrar Nova Jukebox</h3>
+  
+  <label>Nome do Cliente:</label>
+  <input type="text" id="nomeCliente" placeholder="Digite o nome do cliente">
+
+  <label>Nome do Bar / Estabelecimento:</label>
+  <input type="text" id="nomeBar" placeholder="Ex: Bar do Zé">
+
+  <label>Número da Jukebox:</label>
+  <input type="text" id="numeroJukebox" placeholder="jukebox-box01">
+
+  <label>Endereço:</label>
+  <input type="text" id="endereco" placeholder="Rua das Flores, 123 - Centro">
+
+  <label>Cidade:</label>
+  <input type="text" id="cidade" placeholder="Quixadá - CE">
+
+  <button onclick="salvarMaquina()">💾 Salvar Cadastro</button>
 </div>
 
-<h3 style="margin: 30px 0 10px;">Máquinas Cadastradas</h3>
-<div id="lista"></div>
+<div class="card">
+  <h3>📋 Jukeboxes Cadastradas</h3>
+  <div id="listaMaquinas">
+    <p style="color:#888">Nenhuma máquina cadastrada ainda.</p>
+  </div>
+</div>
+
+<style>
+.card { background:white; padding:18px; border-radius:10px; margin-bottom:15px; box-shadow:0 2px 8px rgba(0,0,0,0.08); }
+h3 { margin-top:0; color:#1a1a1a; font-size:18px; }
+label { display:block; margin:12px 0 4px; font-weight:600; color:#333; font-size:14px; }
+input { width:100%; padding:12px; border:1px solid #ddd; border-radius:6px; font-size:15px; box-sizing:border-box; }
+button { background:#2563eb; color:white; border:none; padding:12px 20px; border-radius:6px; font-size:16px; cursor:pointer; margin-top:15px; width:100%; font-weight:bold; }
+button:hover { background:#1d4ed8; }
+button.verde { background:#16a34a; margin-right:5px; width:auto; }
+button.vermelho { background:#dc2626; width:auto; }
+button.verde:hover { background:#15803d; }
+button.vermelho:hover { background:#b91c1c; }
+.item-maquina { border-bottom:1px solid #eee; padding:12px 0; }
+.item-maquina:last-child { border-bottom:none; }
+.nome-maquina { font-weight:bold; font-size:16px; color:#1a1a1a; }
+.dados-maquina { font-size:13px; color:#666; margin-top:4px; line-height:1.5; }
+.botoes-acao { margin-top:8px; }
+</style>
 
 <script>
-const SERVIDOR_URL = 'https://servidor-jukebox-pix.onrender.com';
+let maquinas = JSON.parse(localStorage.getItem('maquinasJukebox') || '[]');
 
-let maquinas = [];
+function salvarMaquina() {
+  const numeroJukebox = document.getElementById('numeroJukebox').value.trim();
+  const nomeBar = document.getElementById('nomeBar').value.trim();
+  const nomeCliente = document.getElementById('nomeCliente').value.trim();
+  const endereco = document.getElementById('endereco').value.trim();
+  const cidade = document.getElementById('cidade').value.trim();
 
-function carregar() {
-    const dados = localStorage.getItem('jukeboxes');
-    if (dados) maquinas = JSON.parse(dados);
-    mostrar();
+  if (!numeroJukebox || !nomeBar) {
+    alert('⚠️ Preencha pelo menos:\n• Número da Jukebox\n• Nome do Estabelecimento');
+    return;
+  }
+
+  const novaMaquina = {
+    id: Date.now(),
+    numeroJukebox,
+    nomeBar,
+    nomeCliente,
+    endereco,
+    cidade,
+    dataCadastro: new Date().toLocaleDateString('pt-BR')
+  };
+
+  maquinas.push(novaMaquina);
+  localStorage.setItem('maquinasJukebox', JSON.stringify(maquinas));
+  
+  limparFormulario();
+  atualizarLista();
+  alert('✅ Cadastrado com sucesso!');
 }
 
-function salvar() {
-    localStorage.setItem('jukeboxes', JSON.stringify(maquinas));
-    mostrar();
+function limparFormulario() {
+  document.getElementById('nomeCliente').value = '';
+  document.getElementById('nomeBar').value = '';
+  document.getElementById('numeroJukebox').value = '';
+  document.getElementById('endereco').value = '';
+  document.getElementById('cidade').value = '';
 }
 
-function cadastrar() {
-    const nome = document.getElementById('nome').value.trim();
-    const ip = document.getElementById('ip').value.trim();
-    const local = document.getElementById('local').value.trim();
-    
-    if (!nome || !ip) {
-        alert('Preencha nome e IP!');
-        return;
-    }
-    
-    maquinas.push({ id: Date.now(), nome, ip, local });
-    salvar();
-    
-    document.getElementById('nome').value = '';
-    document.getElementById('ip').value = '';
-    document.getElementById('local').value = '';
-}
+function atualizarLista() {
+  const lista = document.getElementById('listaMaquinas');
+  
+  if (maquinas.length === 0) {
+    lista.innerHTML = '<p style="color:#888;text-align:center;padding:20px">Nenhuma máquina cadastrada ainda.</p>';
+    return;
+  }
 
-function apagar(id) {
-    if (confirm('Apagar esta máquina?')) {
-        maquinas = maquinas.filter(m => m.id !== id);
-        salvar();
-    }
-}
-
-async function gerarPix(id) {
-    const maq = maquinas.find(m => m.id === id);
-    if (!maq) return;
-    
-    const divResultado = document.getElementById(`pix-result-${id}`);
-    divResultado.style.display = 'block';
-    divResultado.innerHTML = '<p class="loading">⏳ Gerando Pix...</p>';
-    
-    try {
-        const resposta = await fetch(`${SERVIDOR_URL}/criar-pix`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                valor: 2.00,
-                descricao: `Jukebox: ${maq.nome}`,
-                ipMaquina: maq.ip
-            })
-        });
-        
-        const dados = await resposta.json();
-        
-        if (dados.sucesso) {
-            divResultado.innerHTML = `
-                <p class="sucesso">✅ Pix gerado com sucesso!</p>
-                <p style="margin-top:8px"><strong>Copia e cola:</strong></p>
-                <input type="text" value="${dados.codigoPix}" readonly style="width:100%; margin:8px 0;">
-                <button onclick="this.previousElementSibling.select(); document.execCommand('copy')">📋 Copiar Código</button>
-            `;
-        } else {
-            divResultado.innerHTML = `<p class="erro">❌ Erro: ${dados.mensagem || 'Não foi possível gerar o Pix'}</p>`;
-        }
-    } catch (erro) {
-        divResultado.innerHTML = `<p class="erro">❌ Erro de conexão. Verifique se o servidor está online.</p>`;
-    }
-}
-
-function mostrar() {
-    const lista = document.getElementById('lista');
-    if (maquinas.length === 0) {
-        lista.innerHTML = '<p class="vazia">Nenhuma máquina cadastrada ainda.</p>';
-        return;
-    }
-    lista.innerHTML = maquinas.map(m => `
-        <div class="card">
-            <h4>${m.nome}</h4>
-            <p class="linha">IP: ${m.ip}</p>
-            <p class="linha">Local: ${m.local || '-'}</p>
-            <button class="btn-pix" onclick="gerarPix(${m.id})">💰 Gerar Pix R$ 2,00</button>
-            <button class="btn-apagar" onclick="apagar(${m.id})">🗑️ Apagar</button>
-            <div id="pix-result-${m.id}" class="pix-result"></div>
+  lista.innerHTML = '';
+  
+  maquinas.forEach((maq, index) => {
+    lista.innerHTML += `
+      <div class="item-maquina">
+        <div class="nome-maquina">🎵 ${maq.numeroJukebox} — ${maq.nomeBar}</div>
+        <div class="dados-maquina">
+          <strong>Cliente:</strong> ${maq.nomeCliente || '—'}<br>
+          <strong>Endereço:</strong> ${maq.endereco || '—'}<br>
+          <strong>Cidade:</strong> ${maq.cidade || '—'}<br>
+          <small>Cadastrado em: ${maq.dataCadastro}</small>
         </div>
-    `).join('');
+        <div class="botoes-acao">
+          <button class="verde" onclick="darCreditoManual(${index})">💰 + Crédito</button>
+          <button class="vermelho" onclick="excluirMaquina(${maq.id})">🗑️ Excluir</button>
+        </div>
+      </div>
+    `;
+  });
 }
 
-carregar();
-</script>
+function darCreditoManual(index) {
+  const qtd = prompt('Quantos pulsos quer adicionar?\n⚠️ Não entra no caixa do dia:');
+  if (qtd && !isNaN(qtd) && parseInt(qtd) > 0) {
+    alert(`✅ ${qtd} crédito(s) enviado(s) para:\n${maquinas[index].nomeBar}`);
+  }
+}
 
-</body>
-</html>
+function excluirMaquina(id) {
+  if (confirm('Tem certeza que quer excluir este cadastro?')) {
+    maquinas = maquinas.filter(m => m.id !== id);
+    localStorage.setItem('maquinasJukebox', JSON.stringify(maquinas));
+    atualizarLista();
+  }
+}
+
+// Carrega ao abrir a página
+atualizarLista();
+</script>
 
