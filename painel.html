@@ -1,1 +1,17 @@
+// ... seu código antigo continua aqui ...
+
+// ==== PAINEL DE CONTROLE PELO CELULAR ====
+app.get('/painel', (req, res) => {
+  res.send(`
+  <!DOCTYPE html>
+  <html>
+  ... TODO O CÓDIGO DO PAINEL AQUI ...
+  `);
+});
+
+// ==== NO FINAL DO ARQUIVO, ISSO JÁ ESTÁ LÁ ====
+app.listen(PORTA, () => {
+  console.log(`🚀 Servidor rodando na porta ${PORTA}`);
+});
+
 
